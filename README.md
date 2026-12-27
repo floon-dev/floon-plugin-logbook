@@ -27,7 +27,8 @@ It needs floon 0.5.0 or newer. Open **Logbook** from the `+` of the tabs, or
 with Alt+X.
 
 From when you add it, it reads your sessions in the background, and goes on as
-your agents work: the page is there at once.
+your agents work: the page is there at once. With floon as a service it does so
+without a window too. Days are those of the computer floon runs on.
 
 It starts with the last 30 days of the project you are in. Type to search,
 from anywhere on the page; Enter goes to the first result, Esc clears it.

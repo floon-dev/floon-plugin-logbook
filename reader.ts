@@ -12,6 +12,8 @@ const OFTEN = MINUTE / 4;
 const SELDOM = 10 * MINUTE;
 /** So long after a session's end its work may still be committed. */
 const LATER = 24 * 60 * MINUTE;
+/** One that could not be read is tried again after this, or once it changes. */
+const RETRY = 60 * MINUTE;
 /** More sessions than this are worth saying how far it is. */
 const MANY = 3;
 /** The longest rest between two sessions. */
@@ -25,8 +27,8 @@ interface Due {
 export class Reader {
   /** How far it is with many. */
   progress?: { done: number; total: number };
-  /** Those that could not be read, by when they had changed last. */
-  private failed = new Map<string, number>();
+  /** Those that could not be read: when they had changed last, and when it was tried. */
+  private failed = new Map<string, { updated: number; tried: number }>();
   private running = false;
   /** There was news while it ran. */
   private again = false;
@@ -94,8 +96,9 @@ export class Reader {
       const { agent, id } = session;
       const work = await floon.call("agent.read_work", { project: project.id, agent, session: id });
       await this.store.save(keep(session, project, work));
+      this.failed.delete(keyOf(session));
     } catch (error) {
-      this.failed.set(keyOf(session), session.updated);
+      this.failed.set(keyOf(session), { updated: session.updated, tried: Date.now() });
       console.error(`${keyOf(session)} cannot be read:`, error);
     }
   }
@@ -113,7 +116,8 @@ export class Reader {
   private isDue(session: AgentSession): boolean {
     const key = keyOf(session);
     const before = this.store.sessions.get(key);
-    if (this.failed.get(key) === session.updated) return false;
+    const failed = this.failed.get(key);
+    if (failed?.updated === session.updated && Date.now() - failed.tried < RETRY) return false;
     if (!before) return true;
     const ago = Date.now() - before.read;
     if (before.updated !== session.updated || before.size !== (session.size ?? 0)) {

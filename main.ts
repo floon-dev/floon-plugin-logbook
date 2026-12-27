@@ -72,7 +72,8 @@ floon.view(VIEW, async ({ project }) => {
   void reader.read();
   const { workspace } = await floon.now("workspace.changed");
   const { root = "", name } = workspace.projects.find(({ id }) => id === project) ?? {};
-  await locate(root);
+  // Of all projects: the page may show them all.
+  await locate(workspace.projects.map(({ root }) => root), changed);
   const at = pages.get(project) ?? newPage(root);
   pages.set(project, at);
   return page({ report: await counted(), root, project: name, reading: reader.progress, problem, ask: floon.ask }, at);

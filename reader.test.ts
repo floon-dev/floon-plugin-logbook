@@ -19,7 +19,6 @@ mock.module("floon", () => ({
     },
   },
 }));
-mock.module("./places", () => ({ locate: async () => {} }));
 
 afterEach(() => setSystemTime());
 

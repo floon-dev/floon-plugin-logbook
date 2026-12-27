@@ -3,7 +3,6 @@
 // there at once, and has what agents delete later.
 
 import { floon, type AgentSession, type ProjectId } from "floon";
-import { locate } from "./places";
 import { type Store, keep, keyOf } from "./store";
 import { MINUTE } from "./work";
 
@@ -91,7 +90,6 @@ export class Reader {
   }
 
   private async readOne(session: AgentSession, project: Due["project"]): Promise<void> {
-    await locate(project.root);
     try {
       const { agent, id } = session;
       const work = await floon.call("agent.read_work", { project: project.id, agent, session: id });

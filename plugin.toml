@@ -1,0 +1,36 @@
+id = "logbook"
+name = "Logbook"
+description = "How long each task took, for the agents and for you, and what it cost"
+version = "0.1.0"
+protocol = 3
+main = "main.ts"
+start = "always"
+
+# It sees the projects, when agents worked in them, and your commits.
+rights = ["workspace.read", "agents.read", "git.read"]
+# For the prices of the models: nothing is sent there.
+net = ["models.dev"]
+
+author = "floon"
+license = "MIT"
+repository = "https://github.com/floon-dev/floon-plugin-logbook"
+categories = ["agents", "productivity"]
+icon = "icon.svg"
+
+[[views]]
+id = "logbook"
+title = "Logbook"
+place = "tab"
+
+[[settings]]
+id = "pause"
+title = "Your pauses, in minutes"
+description = "Longer than this between an agent's answer and your next prompt, and you did something else"
+kind = "number"
+default = 5
+
+[[settings]]
+id = "ids"
+title = "Task ids"
+description = "A regular expression for ids of your own in commits and branches. ClickUp, Jira, Linear and GitHub are known"
+kind = "text"

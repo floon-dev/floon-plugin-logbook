@@ -16,6 +16,7 @@ license = "MIT"
 repository = "https://github.com/floon-dev/floon-plugin-logbook"
 categories = ["agents", "productivity"]
 icon = "icon.svg"
+images = ["images/window.png", "images/task.png", "images/search.png"]
 
 [[views]]
 id = "logbook"

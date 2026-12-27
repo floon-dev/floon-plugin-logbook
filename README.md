@@ -33,6 +33,19 @@ without a window too. Days are those of the computer floon runs on.
 It starts with the last 30 days of the project you are in. Type to search,
 from anywhere on the page; Enter goes to the first result, Esc clears it.
 
+## From the command line
+
+For you and your agents, such as to put into a ticket what it took:
+
+```sh
+floon plugin run logbook summary    # the task of your branch, or the last one worked on
+floon plugin run logbook today      # all that was done today, by task
+floon plugin show logbook logbook --choose "All time" --choose "/#12"   # search the page
+```
+
+The first two are in the list (Alt+X) too, and copy the text.
+`floon plugin guide --agents on` has your agents know about it.
+
 ## How it finds the task
 
 There is nothing to sort. All work since your last commit belongs to the next
@@ -93,6 +106,7 @@ bun test
 | `report.ts`, `work.ts`, `prices.ts` | All of it by task and day, with its cost |
 | `reader.ts`, `store.ts`, `places.ts` | What floon tells, and keeping it |
 | `view.ts`, `words.ts` | The page |
+| `commands.ts` | What the commands answer |
 | `filter.ts`, `period.ts` | What it is narrowed down to: search, project, agent, dates |
 
 **To add a ticket system,** write a file like `systems/jira.ts` and name it in

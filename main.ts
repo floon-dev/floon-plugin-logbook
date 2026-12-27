@@ -6,16 +6,18 @@
 //   commits.ts, own-time.ts which work led to a commit; the user's own time
 //   report.ts, prices.ts    all of it together, by task and day
 //   view.ts                 the page
+//   commands.ts             what the commands answer
 //   filter.ts, period.ts    what it is narrowed down to
 
 import { floon, type ProjectId } from "floon";
+import { currentTask, ofTask, ofToday } from "./commands";
 import { locate, placeOf } from "./places";
 import { Prices } from "./prices";
 import { Reader } from "./reader";
 import { type Report, report } from "./report";
 import { Store } from "./store";
 import { Finder } from "./systems";
-import { type Page, newPage, page } from "./view";
+import { newPage, page } from "./view";
 import { MINUTE } from "./work";
 
 const VIEW = "logbook";
@@ -32,7 +34,10 @@ function changed(): void {
   floon.refresh(VIEW);
 }
 
-const reader = new Reader(store, () => floon.openFor(VIEW), changed);
+/** Projects a command is asked about: as good as looked at. */
+let asked: ProjectId[] = [];
+
+const reader = new Reader(store, () => [...floon.openFor(VIEW), ...asked], changed);
 
 /** Why the settings do not work, if so. */
 let problem: string | undefined;
@@ -64,9 +69,7 @@ async function renewPrices(): Promise<void> {
   }
 }
 
-const pages = new Map<ProjectId, Page>();
-
-floon.view(VIEW, async ({ project }) => {
+floon.view(VIEW, async ({ project, keep }) => {
   await loaded;
   // What changed while nobody looked is read now.
   void reader.read();
@@ -74,10 +77,39 @@ floon.view(VIEW, async ({ project }) => {
   const { root = "", name } = workspace.projects.find(({ id }) => id === project) ?? {};
   // Of all projects: the page may show them all.
   await locate(workspace.projects.map(({ root }) => root), changed);
-  const at = pages.get(project) ?? newPage(root);
-  pages.set(project, at);
+  const at = keep(() => newPage(root));
   return page({ report: await counted(), root, project: name, reading: reader.progress, problem, ask: floon.ask }, at);
 });
+
+/** Longer than this a command does not wait for what is new. */
+const MOST_WAIT = 20_000;
+
+/** All there is, with the latest. */
+async function latest(): Promise<Report> {
+  await loaded;
+  const { workspace } = await floon.now("workspace.changed");
+  await locate(workspace.projects.map(({ root }) => root), changed);
+  asked = workspace.projects.map(({ id }) => id);
+  try {
+    await Promise.race([reader.read(), Bun.sleep(MOST_WAIT)]);
+  } finally {
+    asked = [];
+  }
+  return counted();
+}
+
+floon.command("summary", async ({ project }) => {
+  const { workspace } = await floon.now("workspace.changed");
+  const at = workspace.projects.find(({ id }) => id === project);
+  if (!at) throw new Error("Choose a project first");
+  const { activity } = await floon.now("workspace.activity");
+  const report = await latest();
+  const task = currentTask(report, at.root, activity.branches[at.id]);
+  if (!task) throw new Error(`No task was found in ${at.name}`);
+  return ofTask(report, task);
+});
+
+floon.command("today", async () => ofToday(await latest()));
 
 floon.on("plugin.settings", changed);
 

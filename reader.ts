@@ -28,7 +28,7 @@ export class Reader {
   progress?: { done: number; total: number };
   /** Those that could not be read: when they had changed last, and when it was tried. */
   private failed = new Map<string, { updated: number; tried: number }>();
-  private running = false;
+  private running?: Promise<void>;
   /** There was news while it ran. */
   private again = false;
 
@@ -41,22 +41,22 @@ export class Reader {
   ) {}
 
   start(): void {
-    floon.on("agent.sessions", () => {
-      this.again = true;
-      void this.read();
-    });
+    floon.on("agent.sessions", () => void this.read());
     setInterval(() => void this.read(), OFTEN);
   }
 
-  /** Reads all that is new. */
-  async read(): Promise<void> {
-    if (this.running) return;
-    this.running = true;
-    do {
+  /** Reads all that is new; settles once it did. */
+  read(): Promise<void> {
+    this.again = true;
+    this.running ??= this.readAll().finally(() => (this.running = undefined));
+    return this.running;
+  }
+
+  private async readAll(): Promise<void> {
+    while (this.again) {
       this.again = false;
       await this.readDue();
-    } while (this.again);
-    this.running = false;
+    }
   }
 
   private async readDue(): Promise<void> {

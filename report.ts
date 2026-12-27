@@ -30,6 +30,8 @@ export interface Report {
   tasks: Map<string, KnownTask>;
   /** In the order they were made. */
   commits: Commit[];
+  /** The key of the task a branch is for, if it is for one. */
+  taskOf(root: string, branch: string): string | undefined;
 }
 
 export interface Options {
@@ -86,7 +88,8 @@ export function report(sessions: Session[], options: Options): Report {
     }
   }
   made.sort((a, b) => a.commit.at - b.commit.at);
-  return { entries, tasks: tasks.named(made), commits: made };
+  const ofBranch = (root: string, branch: string) => branches.taskOf(root, branch)?.key;
+  return { entries, tasks: tasks.named(made), commits: made, taskOf: ofBranch };
 }
 
 /** The tasks found so far. */

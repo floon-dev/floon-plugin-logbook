@@ -23,6 +23,15 @@ id = "logbook"
 title = "Logbook"
 place = "tab"
 
+[[commands]]
+id = "summary"
+title = "Summary of the current task"
+menus = ["project"]
+
+[[commands]]
+id = "today"
+title = "What was done today"
+
 [[settings]]
 id = "pause"
 title = "Your pauses, in minutes"

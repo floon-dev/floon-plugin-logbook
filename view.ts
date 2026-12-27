@@ -199,7 +199,7 @@ function note({ unpriced }: Sum): Block {
   };
 }
 
-const nameOf = ({ id, title }: KnownTask): string => [id, title].filter(Boolean).join("  ");
+export const nameOf = ({ id, title }: KnownTask): string => [id, title].filter(Boolean).join("  ");
 
 /** The groups with what they add up to, in the page's order. */
 function ranked<K>(groups: Map<K, Entry[]>, { order }: Page): [K, Sum][] {

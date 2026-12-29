@@ -6,7 +6,7 @@ import { type Filter, agentsOf, filtered, projectsOf } from "./filter";
 import { type Period, NAMED, between, called, daysOf, typed } from "./period";
 import type { Commit, KnownTask, Report } from "./report";
 import { subjectOf } from "./tasks";
-import { AGENTS, costing, count, date, dollars, lasting, weekday } from "./words";
+import { AGENTS, costing, count, date, dates, dollars, lasting, lately, weekday } from "./words";
 import { type Entry, type Sum, dayOf, groupBy, nextDay, sum } from "./work";
 
 /** Rows of a table before the button for all. */
@@ -58,7 +58,7 @@ export interface Known {
 export function page(known: Known, at: Page, now = Date.now()): Shown {
   const { report } = known;
   if (at.open) {
-    const about = "task" in at.open ? ofTask(report, at.open.task, at) : ofSession(report, at.open.session, at);
+    const about = "task" in at.open ? ofTask(report, at.open.task, at, now) : ofSession(report, at.open.session, at, now);
     if (about) return about;
     at.open = undefined;
   }
@@ -73,6 +73,8 @@ function overview(known: Known, at: Page, now: number): Shown {
   const byTask = ranked(groupBy(entries, ({ task }) => task), at);
   const without = ranked(groupBy(entries, ({ task, session }) => (task ? undefined : session)), at);
   const widest = Math.max(0, ...byTask.map(([key]) => (report.tasks.get(key)!.id ?? BRANCH).length));
+  // The columns of both tables line up.
+  const widths = widthsOf([...byTask, ...without].map(([, all]) => amounts(all, now)));
   const everywhere = at.root === undefined;
   const inTasks = byTask.reduce((time, [, { agents }]) => time + agents, 0);
 
@@ -91,7 +93,6 @@ function overview(known: Known, at: Page, now: number): Shown {
     entries.length === 0
       ? !reading && nothing(report, at)
       : [
-          { type: "heading", text: `Total · ${called(at.period)}` },
           figures(all, {
             title: "Tasks",
             value: String(byTask.length),
@@ -102,22 +103,18 @@ function overview(known: Known, at: Page, now: number): Shown {
               at.before ??= at.period;
               at.period = { from, to: Math.min(to, dayOf(now)) };
             }),
-          byTask.length > 0 && [
-            { type: "heading", text: `Tasks (${byTask.length})` },
-            table(at, "tasks", ["Task", everywhere && "Project"], byTask, ([key, { projects }]) => {
+          byTask.length > 0 &&
+            table(at, now, widths, "tasks", [count(byTask.length, "task"), everywhere && "Project"], byTask, ([key, { projects }]) => {
               const task = report.tasks.get(key)!;
               // Ids line up, and the titles after them.
               const name = `${(task.id ?? BRANCH).padEnd(widest)}  ${task.title}`.trimEnd();
               return [[name, everywhere && [...projects].join(", ")], () => void (at.open = { task: key })];
             }),
-          ],
-          without.length > 0 && [
-            { type: "heading", text: `Without a task (${without.length})` },
-            table(at, "sessions", ["Session", everywhere && "Project"], without, ([session]) => [
+          without.length > 0 &&
+            table(at, now, widths, "sessions", [`${count(without.length, "session")} without a task`, everywhere && "Project"], without, ([session]) => [
               [session.title, everywhere && session.project],
               () => void (at.open = { session: session.key }),
             ]),
-          ],
           note(all),
         ],
   ];
@@ -194,7 +191,7 @@ function note({ unpriced }: Sum): Block {
   const unknown = unpriced > 0 ? " Models without a known price are left out, or shown as ?." : "";
   return {
     type: "text",
-    text: `Cost is what the tokens cost at API prices, not what a subscription costs. Your time is an estimate from short pauses.${unknown}`,
+    text: `Cost is at API prices, not what a subscription costs. Your time is estimated from short pauses.${unknown}`,
     tone: "quiet",
   };
 }
@@ -246,9 +243,21 @@ function overTime(entries: Entry[], from: number, to: number, choose?: (from: nu
 
 type Columns = (string | false)[];
 
-/** A table of what was worked on, with how long and for how much. */
+/** How long it took, for how much, and when it was last. */
+const amounts = (all: Sum, now: number): string[] => [lasting(all.agents), lasting(all.own), costing(all), lately(all.last, now)];
+
+/** The width of each column of `rows`. */
+function widthsOf(rows: string[][]): number[] {
+  const widths: number[] = [];
+  for (const row of rows) row.forEach((cell, at) => (widths[at] = Math.max(widths[at] ?? 0, cell.length)));
+  return widths;
+}
+
+/** A table of what was worked on, headed by how much that is, with how long and for how much. */
 function table<K>(
   at: Page,
+  now: number,
+  widths: number[],
   name: string,
   columns: Columns,
   groups: [K, Sum][],
@@ -259,8 +268,8 @@ function table<K>(
   const rows = shown.map((group): Cells => {
     const [cells, action] = row(group);
     const [, all] = group;
-    const amounts = [lasting(all.agents), lasting(all.own), costing(all), date(all.last)];
-    return { cells: [...cells.filter((cell) => cell !== false), ...amounts], action };
+    const numbers = amounts(all, now).map((amount, column) => amount.padStart(widths[column]!));
+    return { cells: [...cells.filter((cell) => cell !== false), ...numbers], action };
   });
   return [
     {
@@ -275,7 +284,7 @@ function table<K>(
   ];
 }
 
-function ofTask(report: Report, key: string, at: Page): Shown {
+function ofTask(report: Report, key: string, at: Page, now: number): Shown {
   const task = report.tasks.get(key);
   const entries = report.entries.filter((entry) => entry.task === key);
   if (!task || !entries.length) return undefined;
@@ -287,28 +296,25 @@ function ofTask(report: Report, key: string, at: Page): Shown {
       ...(url && { [`Open in ${task.at ?? "the browser"}`]: () => ({ open: url }) }),
       "Copy summary": () => ({ copy: summary(task, entries, commits), message: "Copied the summary" }),
     },
-    after: made(commits, task.id),
+    after: made(commits, now, task.id),
   });
 }
 
 /** The commits, the latest first, each with what it took. */
-function made(commits: Commit[], id?: string): Shown {
+function made(commits: Commit[], now: number, id?: string): Shown {
   if (!commits.length) return undefined;
   const number = (title: string) => ({ title, number: true });
   const rows = commits.slice(-MOST_COMMITS).reverse();
-  return [
-    { type: "heading", text: `Commits (${commits.length})` },
-    {
-      type: "table",
-      columns: ["Commit", ...[...WHO, "Cost", "Date"].map(number)],
-      rows: rows.map(({ commit, ...work }) => ({
-        cells: [subjectOf(commit.message, id), lasting(work.agents), lasting(work.own), costing(work), date(commit.at)],
-      })),
-    },
-  ];
+  return {
+    type: "table",
+    columns: [count(commits.length, "commit"), ...[...WHO, "Cost", "Date"].map(number)],
+    rows: rows.map(({ commit, ...work }) => ({
+      cells: [subjectOf(commit.message, id), lasting(work.agents), lasting(work.own), costing(work), lately(commit.at, now)],
+    })),
+  };
 }
 
-function ofSession(report: Report, key: string, at: Page): Shown {
+function ofSession(report: Report, key: string, at: Page, now: number): Shown {
   const entries = report.entries.filter(({ session, task }) => session.key === key && !task);
   const session = entries[0]?.session;
   if (!session) return undefined;
@@ -316,7 +322,7 @@ function ofSession(report: Report, key: string, at: Page): Shown {
     heading: session.title,
     before: "What this session did without a task: no commit, branch or link says which.",
     buttons: {},
-    after: made(report.commits.filter((commit) => commit.session.key === key && !commit.task)),
+    after: made(report.commits.filter((commit) => commit.session.key === key && !commit.task), now),
   });
 }
 
@@ -331,7 +337,6 @@ function about(at: Page, entries: Entry[], { heading, before, buttons, after }: 
   const all = sum(entries);
   const days = [...all.days].sort((a, b) => a - b);
   const [first, last] = [days[0] ?? dayOf(all.last), days.at(-1) ?? dayOf(all.last)];
-  const when = first === last ? date(first) : `${date(first)} – ${date(last)}`;
   const agents = ranked(groupBy(entries, ({ session }) => session.agent), at);
   const models = new Map<string, number>();
   for (const entry of entries) for (const [model, cost] of entry.models) models.set(model, (models.get(model) ?? 0) + cost);
@@ -342,7 +347,7 @@ function about(at: Page, entries: Entry[], { heading, before, buttons, after }: 
     before && { type: "text", text: before, tone: "quiet" },
     figures(all, {
       title: "When",
-      value: when,
+      value: dates(first, last),
       detail: agents.map(([agent]) => AGENTS[agent]).join(", "),
     }),
     days.length > 1 && overTime(entries, first, last),
@@ -367,7 +372,7 @@ export function summary(task: KnownTask, entries: Entry[], commits: Commit[]): s
     nameOf(task),
     ...(task.url ? [task.url] : []),
     "",
-    `When: ${first === last ? date(first) : `${date(first)} – ${date(last)}`} (${count(all.days.size, "day")})`,
+    `When: ${dates(first, last)} (${count(all.days.size, "day")})`,
     `Agents: ${lasting(all.agents)}`,
     `Me: about ${lasting(all.own)}`,
     `Cost: ${costing(all)} at API prices`,

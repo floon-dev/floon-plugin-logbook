@@ -16,7 +16,7 @@ test("dates are typed as people write them", () => {
   // Without a year, the last there was.
   expect(between("12-24", "1.12.", now)).toEqual({ from: day(12, 24, 2025), to: day(12, 1) });
   expect(between("", undefined, now)).toBe("All time");
-  expect(called(between(undefined, "2026-12-14", now))).toBe("Until Dec 14");
+  expect(called(between(undefined, "2026-12-14", now))).toBe("Until 14 Dec");
   for (const no of ["soon", "2026-02-30", "2026-13-01"]) expect(() => between(no, "", now)).toThrow("is no date");
   expect(() => between("2026-12-14", "2026-12-01", now)).toThrow("is after");
 });

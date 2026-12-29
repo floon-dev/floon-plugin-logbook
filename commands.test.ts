@@ -34,15 +34,15 @@ test("the current task is that of the branch, or the last one worked on", () => 
   expect(idOf("/src/shop", "something-new")).toBe("#14");
   expect(idOf("/src/api", "main")).toBeUndefined();
   const { message, copy } = ofTask(known, currentTask(known, "/src/shop", "login")!);
-  expect(message).toBe("#12  Login: agents 30 min, $4.20");
+  expect(message).toBe("#12  Login: agents 30m, $4.20");
   expect(copy).toContain("- Fix the login");
 });
 
 test("today has all projects, by task", () => {
   const { message, copy } = ofToday(known, now);
-  expect(message).toBe("Today: agents 1 h, $8.40");
-  expect(copy).toContain("- #14  Export as CSV (shop): agents 30 min, $4.20");
-  expect(copy).toContain("- Session c (api): agents 30 min, $4.20");
+  expect(message).toBe("Today: agents 1h 00m, $8.40");
+  expect(copy).toContain("- #14  Export as CSV (shop): agents 30m, $4.20");
+  expect(copy).toContain("- Session c (api): agents 30m, $4.20");
   expect(copy).not.toContain("#12");
   expect(() => ofToday(known, now + 48 * 60 * MINUTE)).toThrow("No agent worked today yet");
 });

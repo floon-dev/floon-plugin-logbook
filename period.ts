@@ -1,6 +1,6 @@
 // The time a page is about: one that moves with today, or dates.
 
-import { date } from "./words";
+import { date, dates } from "./words";
 import { dayOf, nextDay } from "./work";
 
 /** Its first and last day, by their midnights. */
@@ -32,12 +32,11 @@ export function daysOf(period: Period, now: number): Days {
   return typeof period === "string" ? PERIODS[period](dayOf(now)) : period;
 }
 
-/** `30 days`, `Dec 1 – Dec 14`. */
+/** `30 days`, `1 – 14 Dec`. */
 export function called(period: Period): string {
   if (typeof period === "string") return period;
   const { from, to } = period;
-  if (from === to) return date(from);
-  return from === 0 ? `Until ${date(to)}` : `${date(from)} – ${date(to)}`;
+  return from === 0 ? `Until ${date(to)}` : dates(from, to);
 }
 
 /** `2026-12-01`, as dates are typed. */

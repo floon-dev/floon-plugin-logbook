@@ -31,17 +31,17 @@ const text = (of: unknown) => JSON.stringify(of, (_, value) => (typeof value ===
 const shown = (root: string, at = newPage(root)) => text(page({ report: known, root, ask }, at, now));
 
 test("the page shows the project's tasks, and one of them", () => {
-  expect(shown("/src/shop")).toContain('["#12  Fix the login","1 h 10","–","$4.20","Dec 20"]');
+  expect(shown("/src/shop")).toContain('["#12  Fix the login","1h 10m","–","$4.20","Today"]');
   expect(shown("/src/other")).toContain("No agent worked here");
   const at = { ...newPage("/src/shop"), open: { task: "issue:github.com/acme/shop#12" } };
-  expect(shown("/src/shop", at)).toContain("Commits (1)");
+  expect(shown("/src/shop", at)).toContain("1 commit");
   // One that is gone leads back.
-  expect(shown("/src/shop", { ...newPage("/src/shop"), open: { task: "gone" } })).toContain("Tasks (1)");
+  expect(shown("/src/shop", { ...newPage("/src/shop"), open: { task: "gone" } })).toContain("1 task");
 });
 
 test("a search finds a task by its id, its commits and its session", () => {
   const search = (text: string, root?: string) => shown("/src/shop", { ...newPage(root), text });
-  for (const text of ["#12", "LOGIN fix", "the login", "codex"]) expect(search(text)).toContain("Tasks (1)");
+  for (const text of ["#12", "LOGIN fix", "the login", "codex"]) expect(search(text)).toContain("1 task");
   expect(search("login")).toContain('"found":"1 result"');
   expect(search("logout")).toContain("Nothing found for “logout”");
   // It is elsewhere.
@@ -67,11 +67,11 @@ test("dates are asked for, and a day is chosen in the chart", async () => {
   expect(points[0].action).toBeUndefined();
   points.at(-1).action();
   expect(at).toMatchObject({ period: { from: new Date(2026, 11, 20).getTime() }, before: "30 days" });
-  expect(text(see())).toContain("Total · Dec 20");
+  expect(text(see())).toContain('"chosen":"20 Dec"');
   block("buttons").buttons["← 30 days"]();
   expect(at.period).toBe("30 days");
   await block("filters").choices[0].options["Choose dates…"]();
-  expect(text(see())).toContain('"chosen":"Dec 1 – Dec 14"');
+  expect(text(see())).toContain('"chosen":"1 – 14 Dec"');
 });
 
 test("a summary reads by itself", () => {
@@ -79,8 +79,8 @@ test("a summary reads by itself", () => {
   expect(summary(task!, known.entries, known.commits)).toBe(`#12  Fix the login
 https://github.com/acme/shop/issues/12
 
-When: Dec 20 (1 day)
-Agents: 1 h 10
+When: 20 Dec (1 day)
+Agents: 1h 10m
 Me: about –
 Cost: $4.20 at API prices
 
@@ -89,8 +89,8 @@ Commits:
 });
 
 test("amounts read well", () => {
-  expect([0, 20_000, 40 * MINUTE, 60 * MINUTE, 65 * MINUTE].map(lasting)).toEqual(["–", "< 1 min", "40 min", "1 h", "1 h 05"]);
-  expect([0, 0.001, 4.2, 48.4, 1184].map(dollars)).toEqual(["–", "< $0.01", "$4.20", "$48", "$1,184"]);
+  expect([0, 20_000, 40 * MINUTE, 60 * MINUTE, 65 * MINUTE].map(lasting)).toEqual(["–", "< 1m", "40m", "1h 00m", "1h 05m"]);
+  expect([0, 0.001, 4.2, 48.4, 1184].map(dollars)).toEqual(["–", "< $0.01", "$4.20", "$48.40", "$1,184.00"]);
 });
 
 test("tokens cost what the list says, more for long requests", () => {

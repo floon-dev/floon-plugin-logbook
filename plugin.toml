@@ -1,7 +1,7 @@
 id = "logbook"
 name = "Logbook"
 description = "How long each task took, for the agents and for you, and what it cost"
-version = "0.1.0"
+version = "0.1.1"
 protocol = 3
 main = "main.ts"
 start = "always"

@@ -5,7 +5,7 @@ import { Finder } from "./systems";
 
 const MINUTE = 60_000;
 const now = new Date(2026, 11, 20, 12).getTime();
-const tokens = { model: "m", requests: 1, input: 1e6, cache_read: 0, cache_write: 0, cache_write_hour: 0, output: 0 };
+const tokens = { model: "m", requests: 1, input: 1e6, cache_read: 0, cache_write: 0, cache_write_hour: 0, output: 0, cost: 4_200_000 };
 const session = (key: string, root: string, ago: number, message: string, branch = "main") => {
   const began = now - ago * MINUTE;
   return {
@@ -24,7 +24,7 @@ const known = report(
     session("b", "/src/shop", 120, "#14 Export as CSV"),
     session("c", "/src/api", 60, ""),
   ],
-  { pause: 5 * MINUTE, finder: new Finder(), placeOf: (root) => ({ root }), priceOf: () => 4.2 },
+  { pause: 5 * MINUTE, finder: new Finder(), placeOf: (root) => ({ root }) },
 );
 
 test("the current task is that of the branch, or the last one worked on", () => {

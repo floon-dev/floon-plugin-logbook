@@ -1,9 +1,10 @@
 // What was done, by task and day: the work of all sessions, with the task each
 // part is for. Where to look for that is in tasks.ts.
 
-import type { AgentKind, WorkCommit, WorkTokens } from "floon";
+import type { WorkCommit } from "floon";
 import { Branches, branchOf } from "./branches";
 import { batches, owners, partsOf } from "./commits";
+import { dollarsOf } from "./costs";
 import { ownTimes } from "./own-time";
 import type { Finder, Place, Task } from "./systems";
 import { subjectOf, taskOf, titleOf } from "./tasks";
@@ -39,8 +40,6 @@ export interface Options {
   pause: number;
   finder: Finder;
   placeOf(root: string): Place;
-  /** What tokens cost, in dollars; undefined where nobody knows. */
-  priceOf(agent: AgentKind, tokens: WorkTokens): number | undefined;
 }
 
 export function report(sessions: Session[], options: Options): Report {
@@ -159,7 +158,7 @@ function entriesOf(
   const models = new Map<string, number>();
   for (const used of stretch.tokens) {
     const count = used.input + used.cache_read + used.cache_write + used.output;
-    const price = options.priceOf(session.agent, used);
+    const price = dollarsOf(used);
     tokens += count;
     if (price === undefined) unpriced += count;
     cost += price ?? 0;

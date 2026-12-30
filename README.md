@@ -23,7 +23,7 @@ In floon, open **Plugins › Discover** and choose Logbook. Or in a terminal:
 floon plugin add logbook
 ```
 
-It needs floon 0.5.0 or newer. Open **Logbook** from the `+` of the tabs, or
+It needs floon 0.6.3 or newer. Open **Logbook** from the `+` of the tabs, or
 with Alt+X.
 
 From when you add it, it reads your sessions in the background, and goes on as
@@ -72,10 +72,10 @@ Work without any of these stays with its session, with the time of each commit.
 - **You:** an estimate. The time between an answer and your next prompt counts
   if it is short: up to 5 minutes, which you can change. Two agents at once
   count once.
-- **Cost:** what the tokens cost at API prices, by the list of
-  [models.dev](https://models.dev). A subscription costs you something else. It
-  is a little too low: agents do not record all they send, such as when they
-  sum up a long conversation.
+- **Cost:** what the tokens cost at API prices, as floon works it out from the
+  list of [models.dev](https://models.dev). A subscription costs you something
+  else. It is a little too low: agents do not record all they send, such as
+  when they sum up a long conversation.
 - **Commits made in one go** share the work before them, by how much each
   changed.
 
@@ -84,7 +84,6 @@ Work without any of these stays with its session, with the time of each commit.
 - See your projects
 - Read when your agents worked, and your prompts for the links in them
 - Read git, for your commits and the remotes
-- Fetch the list of prices from models.dev: nothing is sent there
 
 What it knows stays on your computer: times, tokens, commit messages, and the
 addresses in your prompts, but not the prompts. It is kept when an agent
@@ -103,7 +102,7 @@ bun test
 | `systems/` | How each ticket system names tasks, a file each |
 | `tasks.ts`, `branches.ts` | Where to look for the task of a piece of work |
 | `commits.ts`, `own-time.ts` | Which work led to a commit; your own time |
-| `report.ts`, `work.ts`, `prices.ts` | All of it by task and day, with its cost |
+| `report.ts`, `work.ts`, `costs.ts` | All of it by task and day, with its cost |
 | `reader.ts`, `store.ts`, `places.ts` | What floon tells, and keeping it |
 | `view.ts`, `words.ts` | The page |
 | `commands.ts` | What the commands answer |

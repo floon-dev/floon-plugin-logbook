@@ -12,7 +12,8 @@ const at = (minute: number) => TEN + minute * MINUTE;
 const did = (from: number, to: number, more: Partial<Stretch> = {}): Stretch => ({
   began: at(from),
   ended: at(to),
-  tokens: [{ model: "m", requests: 1, input: (to - from) * 1000, cache_read: 0, cache_write: 0, cache_write_hour: 0, output: 0 }],
+  // A dollar a minute.
+  tokens: [{ model: "m", requests: 1, input: (to - from) * 1000, cache_read: 0, cache_write: 0, cache_write_hour: 0, output: 0, cost: (to - from) * 1e6 }],
   ...more,
 });
 const commit = (minute: number, message: string, more: Partial<WorkCommit> = {}): WorkCommit => ({
@@ -39,7 +40,6 @@ function counted(...sessions: Session[]) {
     pause: 5 * MINUTE,
     finder: new Finder(),
     placeOf: (root) => ({ root }),
-    priceOf: (_, { input }) => input / 1000,
   });
   const round = (time: number) => Math.round((time / MINUTE) * 10) / 10;
   const by = groupBy(entries, ({ task }) => task ?? "none");

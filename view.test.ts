@@ -1,5 +1,4 @@
 import { expect, test } from "bun:test";
-import { costOf, tableOf } from "./prices";
 import { report } from "./report";
 import { Finder } from "./systems";
 import { newPage, page, summary } from "./view";
@@ -9,7 +8,7 @@ import { dollars, lasting } from "./words";
 const MINUTE = 60_000;
 const now = new Date(2026, 11, 20, 12).getTime();
 const began = now - 90 * MINUTE;
-const tokens = { model: "m", requests: 1, input: 1e6, cache_read: 0, cache_write: 0, cache_write_hour: 0, output: 0 };
+const tokens = { model: "m", requests: 1, input: 1e6, cache_read: 0, cache_write: 0, cache_write_hour: 0, output: 0, cost: 4_200_000 };
 const known = report(
   [
     {
@@ -22,7 +21,7 @@ const known = report(
       commits: [{ id: "c", at: began + 60 * MINUTE + 10 * MINUTE, message: "#12 Fix the login", lines: 3, by_agent: true }],
     },
   ],
-  { pause: 5 * MINUTE, finder: new Finder(), placeOf: (root) => ({ root, repository: "github.com/acme/shop" }), priceOf: () => 4.2 },
+  { pause: 5 * MINUTE, finder: new Finder(), placeOf: (root) => ({ root, repository: "github.com/acme/shop" }) },
 );
 
 const ask = async () => ({ from: "2026-12-01", to: "12-14" });
@@ -91,13 +90,4 @@ Commits:
 test("amounts read well", () => {
   expect([0, 20_000, 40 * MINUTE, 60 * MINUTE, 65 * MINUTE].map(lasting)).toEqual(["–", "< 1m", "40m", "1h 00m", "1h 05m"]);
   expect([0, 0.001, 4.2, 48.4, 1184].map(dollars)).toEqual(["–", "< $0.01", "$4.20", "$48.40", "$1,184.00"]);
-});
-
-test("tokens cost what the list says, more for long requests", () => {
-  const cost = { input: 2, output: 10, cache_read: 0.2, cache_write: 2.5 };
-  const tiers = [{ input: 4, output: 20, tier: { type: "context", size: 200_000 } }];
-  const price = tableOf({ x: { models: { m: { cost: { ...cost, tiers } } } } }).x!.m!;
-  const used = { ...tokens, input: 100_000, cache_read: 50_000, cache_write: 20_000, cache_write_hour: 10_000, output: 1000 };
-  expect(costOf(price, used)).toBeCloseTo(0.2 + 0.01 + 0.025 + 0.04 + 0.01);
-  expect(costOf(price, { ...used, input: 200_000 })).toBeCloseTo(0.8 + 0.2 + 0.04 + 0.08 + 0.02);
 });

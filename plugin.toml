@@ -8,8 +8,6 @@ start = "always"
 
 # It sees the projects, when agents worked in them, and your commits.
 rights = ["workspace.read", "agents.read", "git.read"]
-# For the prices of the models: nothing is sent there.
-net = ["models.dev"]
 
 author = "floon"
 license = "MIT"
